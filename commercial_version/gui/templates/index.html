@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HH.ru Job Scraper PRO - Web Interface</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+        
+        .content {
+            padding: 30px;
+        }
+        
+        .search-form {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+        }
+        
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .status-card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .status-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        .status-label {
+            font-weight: bold;
+            color: #666;
+        }
+        
+        .status-value {
+            color: #333;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 30px;
+            background: #e0e0e0;
+            border-radius: 15px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 12px;
+        }
+        
+        .results {
+            margin-top: 30px;
+        }
+        
+        .results table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .results th, .results td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        .results th {
+            background: #f8f9fa;
+            font-weight: bold;
+        }
+        
+        .export-buttons {
+            margin-top: 20px;
+            display: flex;
+            gap: 10px;
+        }
+        
+        .alert {
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        
+        .alert-info {
+            background: #e3f2fd;
+            color: #1976d2;
+            border: 1px solid #90caf9;
+        }
+        
+        .alert-warning {
+            background: #fff3e0;
+            color: #f57c00;
+            border: 1px solid #ffe0b2;
+        }
+        
+        @media (max-width: 768px) {
+            .content {
+                padding: 20px;
+            }
+            
+            .results {
+                overflow-x: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎯 HH.ru Job Scraper PRO</h1>
+            <p>Professional Vacancy Parser with Web Interface</p>
+        </div>
+        
+        <div class="content">
+            <div class="alert alert-info" id="licenseInfo">
+                🔑 Checking license...
+            </div>
+            
+            <div class="search-form">
+                <h2>🔍 Search Vacancies</h2>
+                <div class="form-group">
+                    <label>Search Query:</label>
+                    <input type="text" id="searchQuery" value="python" placeholder="e.g., python developer, java, data scientist">
+                </div>
+                <div class="form-group">
+                    <label>Number of Pages:</label>
+                    <input type="number" id="pages" value="5" min="1" max="100">
+                </div>
+                <button id="startBtn" onclick="startSearch()">Start Scraping</button>
+            </div>
+            
+            <div class="status-card" id="statusCard" style="display: none;">
+                <h3>📊 Status</h3>
+                <div class="status-item">
+                    <span class="status-label">Status:</span>
+                    <span class="status-value" id="statusText">Idle</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">Progress:</span>
+                    <span class="status-value" id="progressText">0%</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill" style="width: 0%">0%</div>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">Current Page:</span>
+                    <span class="status-value" id="currentPage">0</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">Jobs Found:</span>
+                    <span class="status-value" id="jobsFound">0</span>
+                </div>
+            </div>
+            
+            <div class="results" id="results" style="display: none;">
+                <h3>📈 Results</h3>
+                <div id="resultsTable"></div>
+                <div class="export-buttons">
+                    <button onclick="exportData('xlsx')">📊 Export to Excel</button>
+                    <button onclick="exportData('csv')">📄 Export to CSV</button>
+                    <button onclick="exportData('json')">📋 Export to JSON</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let updateInterval = null;
+        
+        // Проверка лицензии
+        fetch('/api/status')
+            .then(res => res.json())
+            .then(data => {
+                const licenseInfo = document.getElementById('licenseInfo');
+                if (data.is_demo) {
+                    licenseInfo.className = 'alert alert-warning';
+                    licenseInfo.innerHTML = '⚠️ DEMO VERSION - Limited to 1 page and 10 jobs. <a href="#contact" style="color: #f57c00;">Upgrade to PRO</a>';
+                } else {
+                    licenseInfo.className = 'alert alert-info';
+                    licenseInfo.innerHTML = '✅ PRO Version - Unlimited features';
+                }
+            });
+        
+        function startSearch() {
+            const search = document.getElementById('searchQuery').value;
+            const pages = document.getElementById('pages').value;
+            
+            if (!search) {
+                alert('Please enter search query');
+                return;
+            }
+            
+            // Отключаем кнопку
+            const startBtn = document.getElementById('startBtn');
+            startBtn.disabled = true;
+            startBtn.textContent = 'Scraping...';
+            
+            // Показываем статус
+            document.getElementById('statusCard').style.display = 'block';
+            document.getElementById('results').style.display = 'none';
+            
+            // Запускаем парсинг
+            fetch('/api/search', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    search: search,
+                    pages: pages
+                })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'started') {
+                    // Начинаем обновлять статус
+                    if (updateInterval) clearInterval(updateInterval);
+                    updateInterval = setInterval(updateStatus, 1000);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                startBtn.disabled = false;
+                startBtn.textContent = 'Start Scraping';
+            });
+        }
+        
+        function updateStatus() {
+            fetch('/api/status')
+                .then(res => res.json())
+                .then(data => {
+                    // Обновляем статус
+                    document.getElementById('statusText').textContent = data.status;
+                    document.getElementById('progressText').textContent = `${Math.round(data.progress / data.total * 100)}%`;
+                    document.getElementById('progressFill').style.width = `${data.progress / data.total * 100}%`;
+                    document.getElementById('progressFill').textContent = `${Math.round(data.progress / data.total * 100)}%`;
+                    document.getElementById('currentPage').textContent = data.current_page;
+                    document.getElementById('jobsFound').textContent = data.jobs_found;
+                    
+                    // Если завершено
+                    if (!data.is_running && data.jobs_found > 0) {
+                        clearInterval(updateInterval);
+                        document.getElementById('startBtn').disabled = false;
+                        document.getElementById('startBtn').textContent = 'Start Scraping';
+                        
+                        // Показываем результаты
+                        showResults();
+                    } else if (!data.is_running && data.jobs_found === 0) {
+                        clearInterval(updateInterval);
+                        document.getElementById('startBtn').disabled = false;
+                        document.getElementById('startBtn').textContent = 'Start Scraping';
+                        alert('No jobs found. Try different search query.');
+                    }
+                });
+        }
+        
+        function showResults() {
+            fetch('/api/export', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ format: 'json' })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data && data.length > 0) {
+                    const resultsDiv = document.getElementById('results');
+                    const resultsTable = document.getElementById('resultsTable');
+                    
+                    // Создаем таблицу с первыми 10 результатами
+                    let html = '<table><thead><tr>';
+                    const headers = Object.keys(data[0]);
+                    headers.forEach(header => {
+                        html += `<th>${header}</th>`;
+                    });
+                    html += '</tr></thead><tbody>';
+                    
+                    data.slice(0, 10).forEach(job => {
+                        html += '<tr>';
+                        headers.forEach(header => {
+                            html += `<td>${job[header] || ''}</td>`;
+                        });
+                        html += '</tr>';
+                    });
+                    html += '</tbody></table>';
+                    
+                    if (data.length > 10) {
+                        html += `<p><small>Showing first 10 of ${data.length} jobs</small></p>`;
+                    }
+                    
+                    resultsTable.innerHTML = html;
+                    resultsDiv.style.display = 'block';
+                }
+            });
+        }
+        
+        function exportData(format) {
+            fetch('/api/export', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ format: format })
+            })
+            .then(res => res.blob())
+            .then(blob => {
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `jobs_${new Date().toISOString().slice(0,19)}.${format}`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                window.URL.revokeObjectURL(url);
+            })
+            .catch(error => {
+                console.error('Export error:', error);
+                alert('Export failed. Make sure you have data to export.');
+            });
+        }
+    </script>
+</body>
+</html>
